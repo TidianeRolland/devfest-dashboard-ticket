@@ -1,60 +1,73 @@
-<section class="container">
-  <h2 class="title">DevFest Ticket Pricing</h2>
+<section class="page">
+  <h2 class="page-title">DevFest Dashboard Ticket Pricing</h2>
 
-  <form class="form" [formGroup]="form">
-    <div class="row">
-      <label for="status">Status</label>
-      <select id="status" formControlName="status">
-        <option [ngValue]="AttendeeStatus.Standard">Standard</option>
-        <option [ngValue]="AttendeeStatus.Student">Student</option>
-        <option [ngValue]="AttendeeStatus.JobSeeker">Demandeur d’emploi</option>
-        <option [ngValue]="AttendeeStatus.Speaker">Speaker</option>
-      </select>
-    </div>
+  <div class="grid">
+    <form class="panel form" [formGroup]="ticketForm">
+      <div class="row">
+        <label for="status">Status</label>
+        <select id="status" formControlName="status">
+          <option [ngValue]="AttendeeStatus.Standard">Standard</option>
+          <option [ngValue]="AttendeeStatus.Student">Student</option>
+          <option [ngValue]="AttendeeStatus.JobSeeker">Job Seeker</option>
+          <option [ngValue]="AttendeeStatus.Speaker">Speaker</option>
+        </select>
+      </div>
 
-    <div class="row">
-      <label for="purchaseDate">Purchase date</label>
-      <input id="purchaseDate" type="date" formControlName="purchaseDate" />
-    </div>
+      <div class="row">
+        <label for="purchaseDate">Purchase date</label>
+        <input id="purchaseDate" type="date" formControlName="purchaseDate" />
+      </div>
 
-    <div class="row checkbox">
-      <label for="isReturning">Ancien participant (fidélité)</label>
-      <input id="isReturning" type="checkbox" formControlName="isReturningAttendee" />
-    </div>
+      <div class="row checkbox">
+        <label for="isReturning">Fidelity Program (Old Participant)</label>
+        <input id="isReturning" type="checkbox" formControlName="isReturningAttendee" />
+      </div>
 
-    <div class="row">
-      <label for="groupSize">Taille du groupe</label>
-      <input id="groupSize" type="number" min="1" formControlName="groupSize" />
-    </div>
+      <div class="row">
+        <label for="sponsor">Corporate sponsor</label>
+        <select id="sponsor" formControlName="sponsorLevel">
+          <option [ngValue]="SponsorLevel.None">Nope</option>
+          <option [ngValue]="SponsorLevel.Silver">Silver</option>
+          <option [ngValue]="SponsorLevel.Gold">Gold</option>
+          <option [ngValue]="SponsorLevel.Platinum">Platinum</option>
+        </select>
+      </div>
 
-    <div class="row">
-      <label for="sponsor">Sponsor corporate</label>
-      <select id="sponsor" formControlName="sponsorLevel">
-        <option [ngValue]="SponsorLevel.None">Aucun</option>
-        <option [ngValue]="SponsorLevel.Silver">Silver</option>
-        <option [ngValue]="SponsorLevel.Gold">Gold</option>
-        <option [ngValue]="SponsorLevel.Platinum">Platinum</option>
-      </select>
-    </div>
-  </form>
+      <div class="row">
+        <label for="groupSize">Group size</label>
+        <input id="groupSize" type="number" min="1" formControlName="groupSize" />
+      </div>
+    </form>
 
-  @if (breakdown(); as b) {
-    <div class="summary">
-      <div class="price-line">
-        <span class="label">Prix final TTC</span>
-        <span class="value" data-testid="final-price">{{ finalGross() | euro }}</span>
-        @if (isFree()) {
-          <span class="badge" data-testid="free-badge">Free Ticket 🎉</span>
+    @if (breakdown(); as b) {
+    <div class="panel summary">
+      <h3 class="summary-heading">On s'en fout,<br />Happy BORINGDAY!</h3>
+      <p class="summary-subtitle">Your total will be...</p>
+
+      <div class="total-line">
+        <span class="total-value" data-testid="final-price">{{ b.gross | currency : 'EUR' }}</span>
+        @if (b.isFree) {
+        <span class="badge" data-testid="free-badge">Free Ticket 🎉</span>
         }
       </div>
 
-      <div class="details">
-        <div>Prix de base: {{ b.base | euro }}</div>
-        <div>Facteur cumulé: {{ b.factor | number:'1.2-2' }}</div>
-        <div>Net HT: {{ b.net | euro }}</div>
-        <div>TVA (20%): {{ b.vat | euro }}</div>
-        <div>Palier de date: {{ b.dateTier }}</div>
+      <div class="breakdown">
+        <div class="row">
+          <span>Base price:</span><span>{{ b.base | currency : 'EUR' }}</span>
+        </div>
+        <div class="row">
+          <span>Net price:</span><span>{{ b.net | currency : 'EUR' }}</span>
+        </div>
+        <div class="row">
+          <span>VAT (20%):</span><span>{{ b.vat | currency : 'EUR' }}</span>
+        </div>
+        <div class="row">
+          <span>Date tier:</span><a class="link">{{ b.dateTier }}</a>
+        </div>
       </div>
+
+      <button type="button" class="pay-btn">PAYER</button>
     </div>
-  }
+    }
+  </div>
 </section>

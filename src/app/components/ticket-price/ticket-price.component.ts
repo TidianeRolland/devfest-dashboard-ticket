@@ -1,56 +1,67 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CurrencyPipe } from '@angular/common';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AttendeeStatus, SponsorLevel, TicketOptions } from '../../models/ticket-options.model';
 import { PriceBreakdown, TicketPricingService } from '../../services/ticket-pricing.service';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { EuroPipe } from '../../pipes/euro.pipe';
+import { map, debounceTime, distinctUntilChanged, Observable } from 'rxjs';
+
+interface TicketForm {
+  status: FormControl<AttendeeStatus>;
+  purchaseDate: FormControl<Date>;
+  isReturningAttendee: FormControl<boolean>;
+  groupSize: FormControl<number>;
+  sponsorLevel: FormControl<SponsorLevel>;
+}
 
 @Component({
   selector: 'app-ticket-price',
-  imports: [CommonModule, ReactiveFormsModule, EuroPipe],
+  imports: [ReactiveFormsModule, CurrencyPipe],
   templateUrl: './ticket-price.component.html',
   styleUrl: './ticket-price.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TicketPriceComponent {
-  private readonly fb = inject(FormBuilder);
-  private readonly pricing = inject(TicketPricingService);
+  private readonly pricingService = inject(TicketPricingService);
 
   readonly AttendeeStatus = AttendeeStatus;
   readonly SponsorLevel = SponsorLevel;
 
-  readonly form = this.fb.nonNullable.group({
-    status: this.fb.nonNullable.control(AttendeeStatus.Standard, { validators: [Validators.required] }),
-    purchaseDate: this.fb.nonNullable.control(this.todayISO(), { validators: [Validators.required] }),
-    isReturningAttendee: this.fb.nonNullable.control(false),
-    groupSize: this.fb.nonNullable.control(1, { validators: [Validators.required, Validators.min(1)] }),
-    sponsorLevel: this.fb.nonNullable.control(SponsorLevel.None, { validators: [Validators.required] }),
+  readonly ticketForm = new FormGroup<TicketForm>({
+    status: new FormControl<AttendeeStatus>(AttendeeStatus.Standard, {
+      validators: [Validators.required],
+      nonNullable: true,
+    }),
+    purchaseDate: new FormControl<Date>(new Date(), {
+      validators: [Validators.required],
+      nonNullable: true,
+    }),
+    isReturningAttendee: new FormControl<boolean>(false, {
+      nonNullable: true,
+    }),
+    groupSize: new FormControl<number>(1, {
+      validators: [Validators.required, Validators.min(1)],
+      nonNullable: true,
+    }),
+    sponsorLevel: new FormControl<SponsorLevel>(SponsorLevel.None, {
+      validators: [Validators.required],
+      nonNullable: true,
+    }),
   });
 
-  // Observe form state as a signal and derive options + pricing via computed
-  readonly formValueChange = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+  private ticketFormValueChanges$: Observable<TicketOptions> = this.ticketForm.valueChanges.pipe(
+    debounceTime(500),
+    distinctUntilChanged((prev, curr) => JSON.stringify(prev) === JSON.stringify(curr)),
+    // Map to strongly typed form value
+    map(() => this.ticketForm.getRawValue() satisfies TicketOptions)
+  );
 
-  // Clear mapping from form to domain options
-  readonly ticketOptions = computed<TicketOptions>(() => {
-    // Establish reactive dependency
-    this.formValueChange();
-    // Read strongly typed non-nullable value
-    const { status, purchaseDate, isReturningAttendee, groupSize, sponsorLevel } = this.form.getRawValue();
-    return { status, purchaseDate, isReturningAttendee, groupSize, sponsorLevel };
+  // Convert form changes to a signal
+  readonly ticketOptions = toSignal(this.ticketFormValueChanges$, {
+    initialValue: this.ticketForm.getRawValue() satisfies TicketOptions,
   });
 
-  readonly breakdown = computed<PriceBreakdown>(() => this.pricing.calculatePrice(this.ticketOptions()));
-
-  // Signals exposed for template usage
-  readonly isFree = computed(() => this.breakdown().isFree);
-  readonly finalGross = computed(() => this.breakdown().gross);
-
-  private todayISO(): string {
-    const d = new Date();
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
-  }
+  readonly breakdown = computed<PriceBreakdown>(() =>
+    this.pricingService.calculatePrice(this.ticketOptions())
+  );
 }

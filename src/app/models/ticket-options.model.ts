@@ -16,11 +16,11 @@ export enum SponsorLevel {
 
 export interface TicketOptions {
   status: AttendeeStatus;
-  purchaseDate: Date | string;
+  purchaseDate: Date;
   isReturningAttendee: boolean;
   groupSize: number;
   sponsorLevel: SponsorLevel;
-  eventDate?: Date | string; // Optional, defaults to service constant if not provided
+  eventDate?: Date; // Optional, defaults to service constant if not provided
 }
 
 export enum DateTier {

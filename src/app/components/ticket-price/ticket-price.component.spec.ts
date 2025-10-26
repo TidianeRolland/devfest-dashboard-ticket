@@ -17,7 +17,7 @@ describe('TicketPriceComponent', () => {
     fixture.detectChanges();
 
     // Drive the form programmatically to avoid issues with [ngValue] in selects
-    component.form.patchValue({
+    component.ticketForm.patchValue({
       status: AttendeeStatus.Student,
       purchaseDate: '2025-07-01',
       isReturningAttendee: true,
@@ -27,7 +27,9 @@ describe('TicketPriceComponent', () => {
 
     fixture.detectChanges();
 
-    const priceEl: HTMLElement = fixture.debugElement.query(By.css('[data-testid="final-price"]')).nativeElement;
+    const priceEl: HTMLElement = fixture.debugElement.query(
+      By.css('[data-testid="final-price"]')
+    ).nativeElement;
     expect(priceEl.textContent?.trim()).toBe('113.40 €');
 
     const freeBadge = fixture.debugElement.query(By.css('[data-testid="free-badge"]'));

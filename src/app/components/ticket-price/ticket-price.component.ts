@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, Signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AttendeeStatus, SponsorLevel, TicketOptions } from '../../models/ticket-options.model';
 import { PriceBreakdown, TicketPricingService } from '../../services/ticket-pricing.service';
+import { TicketMessageService } from '../../services/ticket-message.service';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map, debounceTime, distinctUntilChanged, Observable } from 'rxjs';
 
@@ -23,6 +24,7 @@ interface TicketForm {
 })
 export class TicketPriceComponent {
   private readonly pricingService = inject(TicketPricingService);
+  private readonly messageService = inject(TicketMessageService);
 
   readonly AttendeeStatus = AttendeeStatus;
   readonly SponsorLevel = SponsorLevel;
@@ -50,18 +52,20 @@ export class TicketPriceComponent {
   });
 
   private ticketFormValueChanges$: Observable<TicketOptions> = this.ticketForm.valueChanges.pipe(
-    debounceTime(500),
+    debounceTime(300),
     distinctUntilChanged((prev, curr) => JSON.stringify(prev) === JSON.stringify(curr)),
     // Map to strongly typed form value
-    map(() => this.ticketForm.getRawValue() satisfies TicketOptions)
+    map(() => this.ticketForm.getRawValue() satisfies TicketOptions),
   );
 
   // Convert form changes to a signal
-  readonly ticketOptions = toSignal(this.ticketFormValueChanges$, {
-    initialValue: this.ticketForm.getRawValue() satisfies TicketOptions,
+  readonly ticketOptions: Signal<TicketOptions> = toSignal(this.ticketFormValueChanges$, {
+    initialValue: this.ticketForm.getRawValue(),
   });
 
   readonly breakdown = computed<PriceBreakdown>(() =>
     this.pricingService.calculatePrice(this.ticketOptions())
   );
+
+  readonly message = computed<string>(() => this.messageService.getMessage(this.ticketOptions()));
 }
